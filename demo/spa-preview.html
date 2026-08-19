@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spa trace preview</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0a; color: #eee; font-family: 'Segoe UI', sans-serif; padding: 24px; }
+  h1 { color: #ffcc00; font-size: 24px; margin-bottom: 12px; }
+  canvas { display: block; background: #0d1a0d; border-radius: 10px; border: 1px solid #2a2a2a; width: 100%; max-width: 820px; height: auto; }
+  p { color: #999; font-size: 13px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<h1>Spa-Francorchamps — traced</h1>
+<canvas id="cv" width="820" height="480"></canvas>
+<p>Red dot = start · white bar = finish line · faint dots = control points. Reads the live track file.</p>
+<script type="module">
+import track from '/src/tracks/spa.js';
+import { smoothClosedPath } from '/src/spline.js';
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const px = track.pathPoints.map(([x, y]) => [x * W, y * H]);
+const sp = smoothClosedPath(px);
+function stroke(w, col, dash) {
+  ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.setLineDash(dash || []);
+  ctx.beginPath(); ctx.moveTo(sp[0][0], sp[0][1]);
+  for (let i = 1; i < sp.length; i++) ctx.lineTo(sp[i][0], sp[i][1]);
+  ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+}
+stroke(26, '#00000055'); stroke(20, '#383838'); stroke(1.5, '#ffffff55', [6, 12]);
+const [a, b] = track.finishLine;
+ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+ctx.beginPath(); ctx.moveTo(a[0] * W, a[1] * H); ctx.lineTo(b[0] * W, b[1] * H); ctx.stroke();
+ctx.fillStyle = '#e10600';
+ctx.beginPath(); ctx.arc(track.startPos[0] * W, track.startPos[1] * H, 6, 0, 7); ctx.fill();
+ctx.fillStyle = '#ffffff88';
+px.forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], 2, 0, 7); ctx.fill(); });
+</script>
+</body>
+</html>

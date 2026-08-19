@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1ROAD — Car Liveries</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0a; color: #eee; font-family: 'Segoe UI', sans-serif; padding: 24px; }
+  h1 { color: #e8823a; font-size: 28px; letter-spacing: 2px; margin-bottom: 4px; }
+  p.sub { color: #999; font-size: 14px; margin-bottom: 24px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 18px; }
+  .tile { background: #141414; border: 1px solid #2a2a2a; border-radius: 12px; padding: 14px; width: 240px; }
+  .tile canvas { display: block; background: #aebdcf; border-radius: 8px; width: 100%; height: auto; }
+  .num { font-size: 22px; font-weight: 900; color: #e8823a; }
+  .name { font-size: 15px; font-weight: 700; margin: 8px 0 2px; }
+  .desc { font-size: 12px; color: #999; }
+</style>
+</head>
+<body>
+<h1>CHOOSE YOUR LIVERY</h1>
+<p class="sub">Same shape as your reference, in 5 colour schemes. Each shows the actual in-game size in the bottom-right. Tell me the number.</p>
+<div class="grid" id="grid"></div>
+<script>
+const CARS = [
+  { name: 'Papaya', desc: 'Orange body, plum accents (like your reference).', body: '#e8823a', accent: '#4a2b3a' },
+  { name: 'Scuderia', desc: 'Ferrari red with dark maroon.', body: '#d62828', accent: '#4a121c' },
+  { name: 'Petronas', desc: 'Teal-green with graphite.', body: '#18b6a6', accent: '#13303a' },
+  { name: 'Gulf', desc: 'Powder blue with orange accents.', body: '#63b0e6', accent: '#e8823a' },
+  { name: 'Lotus Gold', desc: 'Near-black body with gold accents.', body: '#2c2c2c', accent: '#d0a53c' },
+];
+const OUTLINE = '#141414';
+
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function fillStroke(ctx, fill, lw) {
+  ctx.fillStyle = fill; ctx.fill();
+  if (lw) { ctx.lineWidth = lw; ctx.strokeStyle = OUTLINE; ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.stroke(); }
+}
+
+// Local space: +x = forward (nose). Caller rotates so +x points up.
+function drawCar(ctx, s, p) {
+  const lw = 0.13 * s;
+
+  // Tires (near-black rounded rects).
+  const tire = (cx, cy, hw, hh) => { rr(ctx, cx - hw, cy - hh, hw * 2, hh * 2, 0.08 * s); fillStroke(ctx, '#1c1c1c', 0.1 * s); };
+  tire(0.95 * s, -0.72 * s, 0.32 * s, 0.2 * s);
+  tire(0.95 * s, 0.72 * s, 0.32 * s, 0.2 * s);
+  tire(-0.95 * s, -0.8 * s, 0.32 * s, 0.2 * s);
+  tire(-0.95 * s, 0.8 * s, 0.32 * s, 0.2 * s);
+
+  // Rear wing (wide dark bar with a plate).
+  rr(ctx, -1.68 * s, -0.72 * s, 0.3 * s, 1.44 * s, 0.08 * s); fillStroke(ctx, p.accent, lw);
+  ctx.fillStyle = p.body; ctx.fillRect(-1.66 * s, -0.2 * s, 0.26 * s, 0.4 * s);
+
+  // Front wing (wide dark bar with a body-colour centre).
+  rr(ctx, 1.5 * s, -0.84 * s, 0.28 * s, 1.68 * s, 0.08 * s); fillStroke(ctx, p.accent, lw);
+  ctx.fillStyle = p.body; ctx.fillRect(1.52 * s, -0.24 * s, 0.24 * s, 0.48 * s);
+
+  // Body (rounded nose -> sidepods -> rear).
+  ctx.beginPath();
+  ctx.moveTo(1.05 * s, -0.13 * s);
+  ctx.lineTo(0.55 * s, -0.28 * s);
+  ctx.lineTo(0.10 * s, -0.50 * s);
+  ctx.lineTo(-0.5 * s, -0.56 * s);
+  ctx.lineTo(-1.0 * s, -0.48 * s);
+  ctx.lineTo(-1.28 * s, -0.32 * s);
+  ctx.lineTo(-1.34 * s, 0);
+  ctx.lineTo(-1.28 * s, 0.32 * s);
+  ctx.lineTo(-1.0 * s, 0.48 * s);
+  ctx.lineTo(-0.5 * s, 0.56 * s);
+  ctx.lineTo(0.10 * s, 0.50 * s);
+  ctx.lineTo(0.55 * s, 0.28 * s);
+  ctx.lineTo(1.05 * s, 0.13 * s);
+  ctx.lineTo(1.42 * s, 0.12 * s);
+  ctx.quadraticCurveTo(1.74 * s, 0.12 * s, 1.74 * s, 0);
+  ctx.quadraticCurveTo(1.74 * s, -0.12 * s, 1.42 * s, -0.12 * s);
+  ctx.closePath();
+  fillStroke(ctx, p.body, lw);
+
+  // Engine-cover spine (raised centre ridge) with a dark inner slot.
+  ctx.beginPath();
+  ctx.moveTo(0.55 * s, -0.17 * s);
+  ctx.lineTo(-1.15 * s, -0.22 * s);
+  ctx.lineTo(-1.15 * s, 0.22 * s);
+  ctx.lineTo(0.55 * s, 0.17 * s);
+  ctx.closePath();
+  fillStroke(ctx, p.body, 0.09 * s);
+  ctx.beginPath();
+  ctx.moveTo(0.38 * s, -0.09 * s);
+  ctx.lineTo(-1.05 * s, -0.13 * s);
+  ctx.lineTo(-1.05 * s, 0.13 * s);
+  ctx.lineTo(0.38 * s, 0.09 * s);
+  ctx.closePath();
+  fillStroke(ctx, p.accent, 0.07 * s);
+
+  // Suspension arms — straight, near-horizontal links that sit in the gap
+  // between the body and the wheels (they start at the body edge, so they
+  // never cross over the car) and reach in to each wheel hub.
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = 0.08 * s; ctx.lineCap = 'round';
+  const seg = (x0, y0, x1, y1) => { ctx.beginPath(); ctx.moveTo(x0 * s, y0 * s); ctx.lineTo(x1 * s, y1 * s); ctx.stroke(); };
+  // Each wheel: one horizontal arm + one diagonal arm angling in toward the car.
+  seg(1.02, -0.19, 1.02, -0.72); seg(0.55, -0.30, 0.90, -0.70); // front-left
+  seg(1.02, 0.19, 1.02, 0.72); seg(0.55, 0.30, 0.90, 0.70);     // front-right
+  seg(-1.05, -0.47, -1.05, -0.80); seg(-0.62, -0.55, -0.90, -0.80); // rear-left
+  seg(-1.05, 0.47, -1.05, 0.80); seg(-0.62, 0.55, -0.90, 0.80);     // rear-right
+
+  // Halo (thin loop in front of the cockpit).
+  ctx.strokeStyle = OUTLINE; ctx.lineWidth = 0.1 * s;
+  ctx.beginPath(); ctx.arc(0.62 * s, 0, 0.26 * s, -Math.PI * 0.6, Math.PI * 0.6); ctx.stroke();
+
+  // Cockpit (dark opening).
+  rr(ctx, 0.1 * s, -0.24 * s, 0.5 * s, 0.48 * s, 0.16 * s); fillStroke(ctx, '#161620', 0.08 * s);
+}
+
+const grid = document.getElementById('grid');
+CARS.forEach((car, i) => {
+  const tile = document.createElement('div');
+  tile.className = 'tile';
+  const cv = document.createElement('canvas');
+  cv.width = 212; cv.height = 216;
+  tile.appendChild(cv);
+  tile.insertAdjacentHTML('beforeend',
+    `<div class="name"><span class="num">${i + 1}.</span> ${car.name}</div><div class="desc">${car.desc}</div>`);
+  grid.appendChild(tile);
+
+  const ctx = cv.getContext('2d');
+  try {
+    ctx.save(); ctx.translate(cv.width / 2, cv.height / 2 + 4); ctx.rotate(-Math.PI / 2); drawCar(ctx, 42, car); ctx.restore();
+    ctx.save(); ctx.translate(cv.width - 30, cv.height - 30); ctx.rotate(-Math.PI / 2); drawCar(ctx, 13, car); ctx.restore();
+    ctx.fillStyle = '#00000066'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('actual size', cv.width - 8, cv.height - 6);
+  } catch (e) {
+    ctx.fillStyle = '#c00'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('draw error: ' + e.message, cv.width / 2, cv.height / 2);
+  }
+});
+</script>
+</body>
+</html>

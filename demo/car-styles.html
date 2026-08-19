@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1ROAD — Car Styles</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a0a; color: #eee; font-family: 'Segoe UI', sans-serif; padding: 24px; }
+  h1 { color: #e10600; font-size: 28px; letter-spacing: 2px; margin-bottom: 4px; }
+  p.sub { color: #999; font-size: 14px; margin-bottom: 24px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 18px; }
+  .tile { background: #141414; border: 1px solid #2a2a2a; border-radius: 12px; padding: 14px; width: 240px; }
+  .tile canvas { display: block; background: #0d1a0d; border-radius: 8px; width: 100%; height: auto; }
+  .num { font-size: 22px; font-weight: 900; color: #e10600; }
+  .name { font-size: 15px; font-weight: 700; margin: 8px 0 2px; }
+  .desc { font-size: 12px; color: #999; }
+</style>
+</head>
+<body>
+<h1>CHOOSE YOUR CAR</h1>
+<p class="sub">Each car is shown large, with its actual in-game size in the bottom-right corner. Tell me the number you like.</p>
+<div class="grid" id="grid"></div>
+<script>
+const CARS = [
+  { name: 'Bold Arcade', desc: 'Chunky, high-contrast, easiest to see while racing.' },
+  { name: 'Modern White', desc: 'White body, red wings + piping (refined current look).' },
+  { name: 'Midnight Teal', desc: 'Sleek black chassis with teal accents.' },
+  { name: 'Scarlet #7', desc: 'Deep Ferrari red with a white number roundel.' },
+  { name: 'Retro Cigar', desc: '1960s style: slim body, exposed round wheels, stripe.' },
+];
+
+function tire(ctx, cx, cy, hx, hy, col) {
+  ctx.fillStyle = col || '#131313';
+  ctx.fillRect(cx - hx, cy - hy, hx * 2, hy * 2);
+}
+function roundTire(ctx, cx, cy, r, col) {
+  ctx.fillStyle = col || '#131313';
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+}
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawCar(ctx, type, s) {
+  // Local space: +x = forward. Caller has already rotated so +x points up.
+  ctx.save();
+  ctx.shadowColor = '#00000088'; ctx.shadowBlur = 7; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2;
+
+  if (type === 0) { // Bold Arcade — red
+    tire(ctx, 0.55 * s, -0.85 * s, 0.34 * s, 0.28 * s);
+    tire(ctx, 0.55 * s, 0.85 * s, 0.34 * s, 0.28 * s);
+    tire(ctx, -0.68 * s, -0.9 * s, 0.42 * s, 0.32 * s);
+    tire(ctx, -0.68 * s, 0.9 * s, 0.42 * s, 0.32 * s);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#e10600';
+    ctx.fillRect(1.15 * s, -0.85 * s, 0.22 * s, 1.7 * s);
+    ctx.fillRect(-1.35 * s, -0.8 * s, 0.22 * s, 1.6 * s);
+    rr(ctx, -1.15 * s, -0.62 * s, 2.35 * s, 1.24 * s, 0.45 * s); ctx.fill();
+    ctx.fillStyle = '#0d1626'; ctx.beginPath(); ctx.ellipse(0.05 * s, 0, 0.34 * s, 0.42 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#eaeaea'; ctx.beginPath(); ctx.ellipse(0.05 * s, 0, 0.17 * s, 0.2 * s, 0, 0, 7); ctx.fill();
+  }
+
+  else if (type === 1) { // Modern White + red
+    tire(ctx, 0.72 * s, -0.82 * s, 0.36 * s, 0.24 * s);
+    tire(ctx, 0.72 * s, 0.82 * s, 0.36 * s, 0.24 * s);
+    tire(ctx, -0.78 * s, -0.9 * s, 0.44 * s, 0.3 * s);
+    tire(ctx, -0.78 * s, 0.9 * s, 0.44 * s, 0.3 * s);
+    ctx.shadowBlur = 0;
+    const white = '#e9e9e9', accent = '#e10600';
+    ctx.fillStyle = white; ctx.fillRect(1.36 * s, -0.92 * s, 0.22 * s, 1.84 * s);
+    ctx.fillStyle = accent; ctx.fillRect(1.33 * s, -0.96 * s, 0.28 * s, 0.22 * s); ctx.fillRect(1.33 * s, 0.74 * s, 0.28 * s, 0.22 * s);
+    ctx.fillStyle = white; ctx.fillRect(-1.42 * s, -0.88 * s, 0.26 * s, 1.76 * s);
+    ctx.fillStyle = accent; ctx.fillRect(-1.45 * s, -0.92 * s, 0.32 * s, 0.24 * s); ctx.fillRect(-1.45 * s, 0.68 * s, 0.32 * s, 0.24 * s);
+    ctx.fillStyle = white;
+    ctx.beginPath();
+    ctx.moveTo(1.65 * s, 0); ctx.lineTo(1.2 * s, -0.16 * s); ctx.lineTo(0.5 * s, -0.3 * s); ctx.lineTo(-0.2 * s, -0.52 * s);
+    ctx.lineTo(-1.0 * s, -0.5 * s); ctx.lineTo(-1.15 * s, -0.3 * s); ctx.lineTo(-1.15 * s, 0.3 * s); ctx.lineTo(-1.0 * s, 0.5 * s);
+    ctx.lineTo(-0.2 * s, 0.52 * s); ctx.lineTo(0.5 * s, 0.3 * s); ctx.lineTo(1.2 * s, 0.16 * s); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = accent; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(1.6 * s, 0); ctx.lineTo(-1.05 * s, 0); ctx.stroke();
+    ctx.fillStyle = '#0d1626'; ctx.beginPath(); ctx.ellipse(0.15 * s, 0, 0.26 * s, 0.32 * s, 0, 0, 7); ctx.fill();
+  }
+
+  else if (type === 2) { // Midnight Teal
+    tire(ctx, 0.7 * s, -0.82 * s, 0.36 * s, 0.24 * s);
+    tire(ctx, 0.7 * s, 0.82 * s, 0.36 * s, 0.24 * s);
+    tire(ctx, -0.78 * s, -0.9 * s, 0.44 * s, 0.3 * s);
+    tire(ctx, -0.78 * s, 0.9 * s, 0.44 * s, 0.3 * s);
+    ctx.shadowBlur = 0;
+    const dark = '#1b1f27', teal = '#19c3b2';
+    ctx.fillStyle = teal; ctx.fillRect(1.34 * s, -0.9 * s, 0.22 * s, 1.8 * s);
+    ctx.fillRect(-1.44 * s, -0.86 * s, 0.24 * s, 1.72 * s);
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.moveTo(1.7 * s, 0); ctx.lineTo(1.1 * s, -0.18 * s); ctx.lineTo(0.3 * s, -0.34 * s); ctx.lineTo(-0.3 * s, -0.5 * s);
+    ctx.lineTo(-1.1 * s, -0.46 * s); ctx.lineTo(-1.18 * s, -0.26 * s); ctx.lineTo(-1.18 * s, 0.26 * s); ctx.lineTo(-1.1 * s, 0.46 * s);
+    ctx.lineTo(-0.3 * s, 0.5 * s); ctx.lineTo(0.3 * s, 0.34 * s); ctx.lineTo(1.1 * s, 0.18 * s); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = teal; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(1.65 * s, 0); ctx.lineTo(-1.1 * s, 0); ctx.stroke();
+    ctx.fillStyle = '#0a2a28'; ctx.beginPath(); ctx.ellipse(0.15 * s, 0, 0.26 * s, 0.32 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = teal; ctx.beginPath(); ctx.ellipse(0.15 * s, 0, 0.12 * s, 0.15 * s, 0, 0, 7); ctx.fill();
+  }
+
+  else if (type === 3) { // Scarlet #7
+    tire(ctx, 0.7 * s, -0.82 * s, 0.36 * s, 0.24 * s);
+    tire(ctx, 0.7 * s, 0.82 * s, 0.36 * s, 0.24 * s);
+    tire(ctx, -0.78 * s, -0.9 * s, 0.44 * s, 0.3 * s);
+    tire(ctx, -0.78 * s, 0.9 * s, 0.44 * s, 0.3 * s);
+    ctx.shadowBlur = 0;
+    const red = '#cc1417', redDk = '#9c0f12';
+    ctx.fillStyle = redDk; ctx.fillRect(1.34 * s, -0.9 * s, 0.22 * s, 1.8 * s);
+    ctx.fillRect(-1.44 * s, -0.86 * s, 0.24 * s, 1.72 * s);
+    ctx.fillStyle = red;
+    ctx.beginPath();
+    ctx.moveTo(1.68 * s, 0); ctx.lineTo(1.15 * s, -0.17 * s); ctx.lineTo(0.4 * s, -0.32 * s); ctx.lineTo(-0.25 * s, -0.5 * s);
+    ctx.lineTo(-1.05 * s, -0.48 * s); ctx.lineTo(-1.16 * s, -0.28 * s); ctx.lineTo(-1.16 * s, 0.28 * s); ctx.lineTo(-1.05 * s, 0.48 * s);
+    ctx.lineTo(-0.25 * s, 0.5 * s); ctx.lineTo(0.4 * s, 0.32 * s); ctx.lineTo(1.15 * s, 0.17 * s); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = redDk; ctx.fillRect(-0.9 * s, -0.42 * s, 0.7 * s, 0.84 * s);
+    ctx.fillStyle = '#0d1626'; ctx.beginPath(); ctx.ellipse(0.2 * s, 0, 0.25 * s, 0.3 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f2f2f2'; ctx.beginPath(); ctx.arc(-0.55 * s, 0, 0.3 * s, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111'; ctx.font = '900 ' + (0.42 * s) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.save(); ctx.translate(-0.55 * s, 0); ctx.rotate(Math.PI / 2); ctx.fillText('7', 0, 0); ctx.restore();
+  }
+
+  else if (type === 4) { // Retro Cigar
+    roundTire(ctx, 0.85 * s, -0.78 * s, 0.34 * s);
+    roundTire(ctx, 0.85 * s, 0.78 * s, 0.34 * s);
+    roundTire(ctx, -0.85 * s, -0.82 * s, 0.4 * s);
+    roundTire(ctx, -0.85 * s, 0.82 * s, 0.4 * s);
+    ctx.shadowBlur = 0;
+    const blue = '#3f8ecc';
+    ctx.fillStyle = blue;
+    ctx.beginPath();
+    ctx.moveTo(1.7 * s, 0); ctx.quadraticCurveTo(1.3 * s, -0.42 * s, 0.2 * s, -0.42 * s);
+    ctx.quadraticCurveTo(-1.0 * s, -0.42 * s, -1.35 * s, -0.28 * s);
+    ctx.lineTo(-1.35 * s, 0.28 * s); ctx.quadraticCurveTo(-1.0 * s, 0.42 * s, 0.2 * s, 0.42 * s);
+    ctx.quadraticCurveTo(1.3 * s, 0.42 * s, 1.7 * s, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f2f2f2'; ctx.fillRect(-1.35 * s, -0.12 * s, 3.05 * s, 0.24 * s);
+    ctx.fillStyle = '#0d1626'; ctx.beginPath(); ctx.ellipse(-0.55 * s, 0, 0.26 * s, 0.3 * s, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#d8b24a'; ctx.beginPath(); ctx.ellipse(-0.55 * s, 0, 0.13 * s, 0.15 * s, 0, 0, 7); ctx.fill();
+  }
+  ctx.restore();
+}
+
+const grid = document.getElementById('grid');
+CARS.forEach((car, i) => {
+  const tile = document.createElement('div');
+  tile.className = 'tile';
+  const cv = document.createElement('canvas');
+  cv.width = 212; cv.height = 200;
+  tile.appendChild(cv);
+  tile.insertAdjacentHTML('beforeend',
+    `<div class="name"><span class="num">${i + 1}.</span> ${car.name}</div><div class="desc">${car.desc}</div>`);
+  grid.appendChild(tile);
+
+  const ctx = cv.getContext('2d');
+  // grass grid
+  ctx.strokeStyle = '#0e1e0e'; ctx.lineWidth = 1;
+  for (let x = 0; x < cv.width; x += 26) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cv.height); ctx.stroke(); }
+  for (let y = 0; y < cv.height; y += 26) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cv.width, y); ctx.stroke(); }
+
+  try {
+    // big car, nose up
+    ctx.save(); ctx.translate(cv.width / 2, cv.height / 2 + 6); ctx.rotate(-Math.PI / 2); drawCar(ctx, i, 34); ctx.restore();
+    // actual in-game size, bottom-right
+    ctx.save(); ctx.translate(cv.width - 34, cv.height - 30); ctx.rotate(-Math.PI / 2); drawCar(ctx, i, 13); ctx.restore();
+  } catch (e) {
+    ctx.fillStyle = '#e10600'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('draw error: ' + e.message, cv.width / 2, cv.height / 2);
+  }
+  ctx.fillStyle = '#ffffff55'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+  ctx.fillText('actual size', cv.width - 8, cv.height - 6);
+});
+</script>
+</body>
+</html>

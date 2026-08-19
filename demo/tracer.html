@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Track Tracer</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0f0f0f; color: #eee; font-family: 'Segoe UI', sans-serif; padding: 18px; }
+  h1 { color: #e10600; font-size: 22px; margin-bottom: 6px; }
+  .row { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  #wrap { position: relative; }
+  canvas { display: block; background: #16220f; border-radius: 8px; border: 1px solid #333; cursor: crosshair; }
+  .panel { width: 300px; }
+  .hint { font-size: 13px; color: #aaa; line-height: 1.6; margin: 8px 0; }
+  button { background: #222; color: #eee; border: 1px solid #444; border-radius: 6px; padding: 8px 12px; cursor: pointer; font-size: 13px; margin: 0 6px 6px 0; }
+  button:hover { border-color: #e10600; }
+  .status { font-size: 13px; margin: 6px 0; padding: 8px; border-radius: 6px; background: #1a1a1a; }
+  .ok { color: #37d67a; } .bad { color: #ff5252; }
+  textarea { width: 100%; height: 200px; background: #111; color: #9fe; border: 1px solid #333; border-radius: 6px; padding: 8px; font-family: monospace; font-size: 12px; }
+  label { font-size: 13px; color: #bbb; display: flex; align-items: center; gap: 8px; margin: 6px 0; }
+  input[type=file] { font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>🏁 Track Tracer</h1>
+<div class="hint">1. Load your track image · 2. Click along the <b>centre-line</b> of the track, all the way around · 3. Copy the output and send it to me.</div>
+<div class="row">
+  <div id="wrap">
+    <canvas id="cv" width="960" height="540"></canvas>
+  </div>
+  <div class="panel">
+    <input type="file" id="file" accept="image/*"><br>
+    <div class="hint">…or drag an image onto the canvas, or paste one (Ctrl+V).</div>
+    <div class="hint">Edit an existing track:</div>
+    <div>
+      <button data-track="monaco">Load Monaco</button>
+      <button data-track="silverstone">Load Silverstone</button>
+      <button data-track="spa">Load Spa</button>
+    </div>
+    <label><input type="range" id="dim" min="0" max="100" value="55"> image visibility</label>
+    <div>
+      <button id="undo">Undo point</button>
+      <button id="clear">Clear all</button>
+    </div>
+    <div class="hint"><b>Click</b> = add point · <b>drag</b> a dot = move it · <b>double-click</b> a dot = delete</div>
+    <div class="status" id="status">Add at least 3 points.</div>
+    <button id="copy">Copy coordinates</button>
+    <textarea id="out" readonly></textarea>
+  </div>
+</div>
+<script type="module">
+import { smoothClosedPath } from '/src/spline.js';
+
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const GW = 1280, GH = 660, TW = 65; // assumed game canvas + track width, for the overlap check
+let img = null, imgAlpha = 0.55;
+let pts = [];          // normalized [x,y]
+let drag = -1;
+
+function toPx(p) { return [p[0] * W, p[1] * H]; }
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#16220f'; ctx.fillRect(0, 0, W, H);
+  if (img) { ctx.globalAlpha = imgAlpha; ctx.drawImage(img, 0, 0, W, H); ctx.globalAlpha = 1; }
+
+  if (pts.length >= 3) {
+    const px = pts.map(toPx);
+    const sp = smoothClosedPath(px);
+    // track body
+    ctx.strokeStyle = 'rgba(90,90,90,0.9)'; ctx.lineWidth = 22; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < sp.length; i++) ctx.lineTo(sp[i][0], sp[i][1]); ctx.closePath(); ctx.stroke();
+    // centre line
+    ctx.strokeStyle = '#e10600'; ctx.lineWidth = 2; ctx.setLineDash([6, 8]);
+    ctx.beginPath(); ctx.moveTo(sp[0][0], sp[0][1]); for (let i = 1; i < sp.length; i++) ctx.lineTo(sp[i][0], sp[i][1]); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+  }
+  // points
+  pts.forEach((p, i) => {
+    const [x, y] = toPx(p);
+    ctx.fillStyle = i === 0 ? '#37d67a' : '#fff';
+    ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#000'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(i + 1, x, y);
+  });
+  updateOut();
+}
+
+function checks() {
+  if (pts.length < 4) return { gap: null, turn: null };
+  const px = pts.map(p => [p[0] * GW, p[1] * GH]);
+  const n = px.length, seg = 16, sp = [];
+  const cr = (p0,p1,p2,p3,t)=>{const t2=t*t,t3=t2*t;return[0.5*(2*p1[0]+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),0.5*(2*p1[1]+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)];};
+  for (let i=0;i<n;i++){const a=px[(i-1+n)%n],b=px[i],c=px[(i+1)%n],d=px[(i+2)%n];for(let s=0;s<seg;s++)sp.push(cr(a,b,c,d,s/seg));}
+  const N=sp.length; let gap=1e9;
+  for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const al=Math.min(Math.abs(i-j),N-Math.abs(i-j));if(al<seg*2)continue;const d=Math.hypot(sp[i][0]-sp[j][0],sp[i][1]-sp[j][1]);if(d<gap)gap=d;}
+  let turn=0; for(let i=0;i<n;i++){const a=px[(i-1+n)%n],b=px[i],c=px[(i+1)%n];const a1=Math.atan2(b[1]-a[1],b[0]-a[0]),a2=Math.atan2(c[1]-b[1],c[0]-b[0]);let t=Math.abs(a2-a1)*180/Math.PI;if(t>180)t=360-t;if(t>turn)turn=t;}
+  return { gap, turn };
+}
+
+function updateOut() {
+  const rows = [];
+  for (let i = 0; i < pts.length; i += 4) {
+    rows.push('  ' + pts.slice(i, i + 4).map(p => `[${p[0].toFixed(3)}, ${p[1].toFixed(3)}]`).join(', ') + ',');
+  }
+  document.getElementById('out').value = 'pathPoints: [\n' + rows.join('\n') + '\n],';
+  const s = document.getElementById('status');
+  const { gap, turn } = checks();
+  if (gap == null) { s.innerHTML = `${pts.length} points — add at least 4.`; return; }
+  const gapOk = gap > TW, turnOk = turn < 110;
+  s.innerHTML = `${pts.length} points<br>`
+    + `<span class="${gapOk ? 'ok' : 'bad'}">Overlap: ${gap.toFixed(0)}px gap (need &gt;${TW}) ${gapOk ? '✓' : '— too close!'}</span><br>`
+    + `<span class="${turnOk ? 'ok' : 'bad'}">Sharpest turn: ${turn.toFixed(0)}° ${turnOk ? '✓' : '— too tight!'}</span>`;
+}
+
+function nearest(mx, my) {
+  let best = -1, bd = 12;
+  pts.forEach((p, i) => { const [x, y] = toPx(p); const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; best = i; } });
+  return best;
+}
+function pos(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+cv.addEventListener('mousedown', (e) => {
+  const [mx, my] = pos(e); const hit = nearest(mx, my);
+  if (hit >= 0) { drag = hit; } else { pts.push([mx / W, my / H]); draw(); }
+});
+window.addEventListener('mousemove', (e) => { if (drag < 0) return; const [mx, my] = pos(e); pts[drag] = [Math.max(0, Math.min(1, mx / W)), Math.max(0, Math.min(1, my / H))]; draw(); });
+window.addEventListener('mouseup', () => { drag = -1; });
+cv.addEventListener('dblclick', (e) => { const [mx, my] = pos(e); const hit = nearest(mx, my); if (hit >= 0) { pts.splice(hit, 1); draw(); } });
+
+document.getElementById('undo').onclick = () => { pts.pop(); draw(); };
+document.getElementById('clear').onclick = () => { pts = []; draw(); };
+document.getElementById('copy').onclick = () => { document.getElementById('out').select(); document.execCommand('copy'); };
+document.getElementById('dim').oninput = (e) => { imgAlpha = e.target.value / 100; draw(); };
+
+document.querySelectorAll('button[data-track]').forEach((b) => {
+  b.onclick = async () => {
+    const mod = await import('/src/tracks/' + b.dataset.track + '.js');
+    pts = mod.default.pathPoints.map((p) => [p[0], p[1]]);
+    draw();
+  };
+});
+
+function loadFile(f) { if (!f) return; const r = new FileReader(); r.onload = () => { const i = new Image(); i.onload = () => { img = i; draw(); }; i.src = r.result; }; r.readAsDataURL(f); }
+document.getElementById('file').onchange = (e) => loadFile(e.target.files[0]);
+cv.addEventListener('dragover', (e) => e.preventDefault());
+cv.addEventListener('drop', (e) => { e.preventDefault(); loadFile(e.dataTransfer.files[0]); });
+window.addEventListener('paste', (e) => { const it = [...e.clipboardData.items].find(i => i.type.startsWith('image')); if (it) loadFile(it.getAsFile()); });
+
+draw();
+</script>
+</body>
+</html>

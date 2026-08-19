@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>F1ROAD - Racing Game</title>
+</head>
+<body>
+
+<div id="screen-select">
+  <div class="side-stripes left" aria-hidden="true"></div>
+  <div class="side-stripes right" aria-hidden="true"></div>
+  <h1><span class="mark">F1</span>ROAD</h1>
+  <div class="driver-name">
+    <label for="driver-input">DRIVER</label>
+    <input id="driver-input" type="text" maxlength="24" placeholder="Enter your name" autocomplete="off">
+  </div>
+  <p>CHOOSE YOUR TEAM</p>
+  <div class="livery-row" id="livery-row"></div>
+  <p>SELECT YOUR CIRCUIT</p>
+  <div class="track-grid" id="track-grid"></div>
+  <div id="menu-leaderboard">
+    <div class="lb-heading">LEADERBOARD</div>
+    <select id="lb-select"></select>
+    <div id="lb-list"></div>
+  </div>
+  <p style="color:#555;font-size:12px;margin-top:10px;">W/S or ↑/↓ = throttle/brake &nbsp;|&nbsp; A/D = steer &nbsp;|&nbsp; Two track limits = restart</p>
+</div>
+
+<div id="screen-game">
+  <div id="hud">
+    <button id="back-btn">← BACK</button>
+    <div class="hud-item">
+      <div class="hud-label">Lap</div>
+      <div class="hud-value" id="hud-lap">1</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Time</div>
+      <div class="hud-value" id="hud-time">0:00.000</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Best</div>
+      <div class="hud-value green" id="hud-best">--:--.---</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Speed</div>
+      <div class="speed-bar-wrap">
+        <div class="hud-value" id="hud-speed">0</div>
+        <div id="speed-bar"><div id="speed-fill"></div></div>
+        <span style="font-size:11px;color:#666">km/h</span>
+      </div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">Warning</div>
+      <div class="hud-value yellow" id="hud-warn">0/1</div>
+    </div>
+  </div>
+  <canvas id="gameCanvas"></canvas>
+</div>
+
+<div id="start-hint">▲ PRESS W or ↑ TO START</div>
+<div id="warning-banner">⚠ TRACK LIMITS WARNING</div>
+<div id="dnf-overlay">
+  <h2>DNF</h2>
+  <div class="overlay-sub" id="dnf-msg">You exceeded track limits twice.</div>
+  <button class="overlay-btn" id="dnf-retry">TRY AGAIN</button>
+  <button class="overlay-btn secondary" id="dnf-menu">CHANGE TRACK</button>
+</div>
+<div id="lap-overlay">
+  <h2>LAP COMPLETE</h2>
+  <div class="overlay-sub" id="lap-time-msg"></div>
+  <div class="overlay-sub" id="lap-best-msg"></div>
+  <div id="lap-leaderboard"></div>
+  <button class="overlay-btn" id="lap-next">RACE AGAIN</button>
+  <button class="overlay-btn secondary" id="lap-menu">CHANGE TRACK</button>
+</div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
