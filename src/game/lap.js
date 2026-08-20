@@ -66,13 +66,9 @@ function showLapComplete(ms) {
   state.lapInProgress = true;
   state.lapArmed = false; // must drive a full loop again before the next lap counts
 
-  // Leaderboard: submit a new personal best, then show the global top 5.
+  // Leaderboard: record every lap, then refresh the global top 5.
   const trackKey = state.currentTrackKey;
-  if (isNew) {
-    submitLap(loadName(), trackKey, ms).then(() => updateLeaderboard(trackKey, ms));
-  } else {
-    updateLeaderboard(trackKey, ms);
-  }
+  submitLap(loadName(), trackKey, ms).then(() => updateLeaderboard(trackKey, ms));
 }
 
 function escapeHtml(s) {

@@ -27,7 +27,8 @@ export async function submitLap(playerName, track, timeMs) {
   }
 }
 
-// Fetch the fastest `limit` laps for a track. Returns [] on any problem.
+// Fetch the fastest `limit` DRIVERS for a track (each driver's best lap only).
+// Returns [] on any problem.
 export async function fetchTop(track, limit = 5) {
   if (!supabase) return [];
   try {
@@ -36,9 +37,19 @@ export async function fetchTop(track, limit = 5) {
       .select('player_name, time_ms')
       .eq('track', track)
       .order('time_ms', { ascending: true })
-      .limit(limit);
+      .limit(200);
     if (error) throw error;
-    return data || [];
+    // Rows are fastest-first, so the first time we see a name is that driver's
+    // best. Keep one row per driver.
+    const seen = new Set();
+    const unique = [];
+    for (const r of data || []) {
+      if (seen.has(r.player_name)) continue;
+      seen.add(r.player_name);
+      unique.push(r);
+      if (unique.length >= limit) break;
+    }
+    return unique;
   } catch (e) {
     console.warn('[leaderboard] fetch failed:', e.message || e);
     return [];
